@@ -13,6 +13,7 @@ import textwrap
 import platform
 import tempfile
 import zipfile
+from multiprocessing import Process
 
 
 
@@ -40,7 +41,7 @@ TEXTS = json.load(open("texts.json", "r", encoding="utf-8"))
 
 
 ################################################
-################ FUNCTIONS #####################
+########### FUNCTIONS AND CLASSES ##############
 ################################################
 
 def clear_the_directory(path):
@@ -84,8 +85,11 @@ def get_minecraft_directory_path():
     elif OS == "Linux":
         return os.path.expanduser("~/.minecraft")
     else:
-        raise Exception("Unknown OS. EasyModLoader does not support " + OS + ".")
+        raise Exception(t("unknown os") + OS + ".")
 
+
+class UnsafeZipError(Exception):
+    pass
 
 def safe_extract(zip_path, destination):
     destination = Path(destination).resolve()
@@ -94,11 +98,11 @@ def safe_extract(zip_path, destination):
         for member in z.infolist():
             member_path = destination / member.filename
 
-            # перевірка Zip Slip
             if not member_path.resolve().startswith(destination):
-                raise Exception("Unsafe zip file (Zip Slip detected).")
+                raise UnsafeZipError
 
             z.extract(member, destination)
+
 
 def t(key):
     return TEXTS[key][LANG]
@@ -117,36 +121,17 @@ def t(key):
 ################ MAIN CODE #####################
 ################################################
 
-DEFAULT_EAML_PATH = "./test.eaml" # ! The parameter could be changed when giving the program
-LANG = "en" # ! The parameter could be changed when giving the program
-MINECRAFT_DIRECTORY_PATH = get_minecraft_directory_path()
-with open(f"{DEFAULT_EAML_PATH}/info.json", "r", encoding="utf-8") as file:
-    INFO = json.load(file)
-
-root = tkinter.Tk()
-root.title("EasyModLoader")
-root.geometry("500x350")
-
-tkinter.Label(root, text=divide_text(t("WELCOME"), 60)).pack(pady=10)
-
-minecraft_path_entry = tkinter.Entry(root, width=40)
-minecraft_path_entry.pack(pady=5)
-minecraft_path_entry.insert(0, DEFAULT_EAML_PATH)
-
-buttons_frame = tkinter.Frame(root)
-buttons_frame.pack()
-tkinter.Button(buttons_frame, text=t("choose eaml file"), command=lambda: choose_file(entry=minecraft_path_entry, filetypes=[("EAML files", "*.eaml")])).pack(side="left", pady=5)
-tkinter.Label(buttons_frame, text=t("or")).pack(side="left")
-tkinter.Button(buttons_frame, text=t("choose spec dir"), command=lambda: choose_directory(entry=minecraft_path_entry)).pack(side="left", pady=5)
-
 
 def install(Eaml_path):
+    with open(f"{Eaml_path}/info.json", "r", encoding="utf-8") as file:
+        INFO = json.load(file)
+
     def continue_installation(eaml_path):
         mods_directory_path = Path(MINECRAFT_DIRECTORY_PATH + "/mods")
 
         if mods_directory_path.exists():
             if os.listdir(mods_directory_path):
-                if input(t("mods dir not empty question")).upper() == "Y":
+                if True:#input(t("mods dir not empty question")).upper() == "Y":
                     clear_the_directory(mods_directory_path)
                     copy_directory_content(f"{Eaml_path}/mods", f"{MINECRAFT_DIRECTORY_PATH}/mods")
                 else:
@@ -192,11 +177,11 @@ def install(Eaml_path):
                             check_structure_correctness(temp_dir)
                             Eaml_path = temp_dir
                             continue_installation(temp_dir)
-                    except zipfile.BadZipfile():
+                    except zipfile.BadZipfile:
                         raise Exception(t("invalid or corrupted archive"))
                     except PermissionError:
                         raise Exception(t("eaml permission denied"))
-                    except Exception("Unsafe zip file (Zip Slip detected)."):
+                    except UnsafeZipError:
                         raise Exception(t("unsafe archive"))
                     except OSError as e:
                         raise Exception(t("unzipping error: ") + str(e))
@@ -209,6 +194,56 @@ def install(Eaml_path):
     else:
         raise Exception(t("not existing"))
 
-tkinter.Button(root, text="Install", command=lambda: install(minecraft_path_entry.get())).pack(pady=80)
 
-root.mainloop()
+def check_process():
+    if install_process.is_alive():
+        root.after(100, check_process)
+    else:
+        eaml_path_entry.config(state="normal")
+        choose_file_button.config(state="normal")
+        choose_dir_button.config(state="normal")
+        install_button.config(state="normal")
+        print("Installation finished")
+
+
+def start_installation():
+    global install_process
+    eaml_path_entry.config(state="readonly")
+    choose_file_button.config(state="disabled")
+    choose_dir_button.config(state="disabled")
+    install_button.config(state="disabled")
+
+    install_process = Process(target=install, args=(eaml_path_entry.get(),))
+    install_process.start()
+    check_process()
+
+
+LANG = "en" # ! The parameter could be changed when giving the program
+MINECRAFT_DIRECTORY_PATH = get_minecraft_directory_path()
+
+if __name__ == "__main__":
+
+    DEFAULT_EAML_PATH = "./test.eaml" # ! The parameter could be changed when giving the program
+
+    root = tkinter.Tk()
+    root.title("EasyModLoader")
+    root.geometry("500x350")
+
+    tkinter.Label(root, text=divide_text(t("welcome"), 60)).pack(pady=10)
+
+    eaml_path_entry = tkinter.Entry(root, width=40)
+    eaml_path_entry.pack(pady=5)
+    eaml_path_entry.insert(0, DEFAULT_EAML_PATH)
+
+    buttons_frame = tkinter.Frame(root)
+    buttons_frame.pack()
+    choose_file_button = tkinter.Button(buttons_frame, text=t("choose eaml file"), command=lambda: choose_file(entry=eaml_path_entry, filetypes=[(t("eaml files"), "*.eaml")]))
+    choose_file_button.pack(side="left", pady=5)
+    tkinter.Label(buttons_frame, text=t("or")).pack(side="left")
+    choose_dir_button = tkinter.Button(buttons_frame, text=t("choose spec dir"), command=lambda: choose_directory(entry=eaml_path_entry))
+    choose_dir_button.pack(side="left", pady=5)
+
+    install_button = tkinter.Button(root, text="Install", command=start_installation)
+    install_button.pack(pady=80)
+
+    root.mainloop()

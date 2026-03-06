@@ -65,5 +65,11 @@
   },
   "not existing": {
     "en": "EAML file/specialised directory does not exist."
+  },
+  "unknown os": {
+    "en": "Unknown OS. EasyModLoader does not support "
+  },
+  "eaml files": {
+    "en": "EAML files"
   }
 }
