@@ -23,6 +23,21 @@ import zipfile
 
 
 
+################################################
+################## TEXTS #######################
+################################################
+
+TEXTS = json.load(open("texts.json", "r", encoding="utf-8"))
+
+
+
+
+
+
+
+
+
+
 
 ################################################
 ################ FUNCTIONS #####################
@@ -85,6 +100,8 @@ def safe_extract(zip_path, destination):
 
             z.extract(member, destination)
 
+def t(key):
+    return TEXTS[key][LANG]
 
 
 
@@ -101,6 +118,7 @@ def safe_extract(zip_path, destination):
 ################################################
 
 DEFAULT_EAML_PATH = "./test.eaml" # ! The parameter could be changed when giving the program
+LANG = "en" # ! The parameter could be changed when giving the program
 MINECRAFT_DIRECTORY_PATH = get_minecraft_directory_path()
 with open(f"{DEFAULT_EAML_PATH}/info.json", "r", encoding="utf-8") as file:
     INFO = json.load(file)
@@ -109,7 +127,7 @@ root = tkinter.Tk()
 root.title("EasyModLoader")
 root.geometry("500x350")
 
-tkinter.Label(root, text=divide_text("Welcome to EasyModLoader. Please choose a specialised directory or an EAML file to install mods fastly and easily. Than wait until the program says that it's done", 60)).pack(pady=10)
+tkinter.Label(root, text=divide_text(t("WELCOME"), 60)).pack(pady=10)
 
 minecraft_path_entry = tkinter.Entry(root, width=40)
 minecraft_path_entry.pack(pady=5)
@@ -117,35 +135,33 @@ minecraft_path_entry.insert(0, DEFAULT_EAML_PATH)
 
 buttons_frame = tkinter.Frame(root)
 buttons_frame.pack()
-tkinter.Button(buttons_frame, text="Choose an EAML file", command=lambda: choose_file(entry=minecraft_path_entry, filetypes=[("EAML files", "*.eaml")])).pack(side="left", pady=5)
-tkinter.Label(buttons_frame, text="or").pack(side="left")
-tkinter.Button(buttons_frame, text="Choose an specialised directory", command=lambda: choose_directory(entry=minecraft_path_entry)).pack(side="left", pady=5)
+tkinter.Button(buttons_frame, text=t("choose eaml file"), command=lambda: choose_file(entry=minecraft_path_entry, filetypes=[("EAML files", "*.eaml")])).pack(side="left", pady=5)
+tkinter.Label(buttons_frame, text=t("or")).pack(side="left")
+tkinter.Button(buttons_frame, text=t("choose spec dir"), command=lambda: choose_directory(entry=minecraft_path_entry)).pack(side="left", pady=5)
 
 
-def install(Eaml_path, Minecraft_directory_path):
-    def continue_installation(eaml_path, minecraft_directory_path):
-        mods_directory_path = Path(Minecraft_directory_path + "/mods")
+def install(Eaml_path):
+    def continue_installation(eaml_path):
+        mods_directory_path = Path(MINECRAFT_DIRECTORY_PATH + "/mods")
 
         if mods_directory_path.exists():
             if os.listdir(mods_directory_path):
-                if input(
-                        "Mods directory is not empty. For installation its contentneed to be cleaned. Do you want to clean its content [Y=Yes/N=No]: ").upper() == "Y":
+                if input(t("mods dir not empty question")).upper() == "Y":
                     clear_the_directory(mods_directory_path)
-                    copy_directory_content(f"{Eaml_path}/mods", f"{Minecraft_directory_path}/mods")
+                    copy_directory_content(f"{Eaml_path}/mods", f"{MINECRAFT_DIRECTORY_PATH}/mods")
                 else:
-                    raise Exception("Mods directory is not empty!")
+                    raise Exception(t("mods dit not empty error"))
         else:
             os.mkdir("mods")
 
-        installer_command = ["java", "-jar", f"./{Eaml_path}/installer.jar"] + INFO[
-            "ADDITIONAL_INSTALLER_ARGUMENTS"]
+        installer_command = ["java", "-jar", f"./{Eaml_path}/installer.jar"] + INFO["ADDITIONAL_INSTALLER_ARGUMENTS"]
 
         try:
             subprocess.run(installer_command)
         except FileNotFoundError:
-            raise Exception("Java not found")
+            raise Exception(t("java not found"))
         except subprocess.CalledProcessError as e:
-            raise Exception("Unknown error" + str(e))
+            raise Exception(t("installer unknown error") + str(e))
 
 
     Eaml_path_class = Path(Eaml_path)
@@ -153,16 +169,20 @@ def install(Eaml_path, Minecraft_directory_path):
 
         def check_structure_correctness(path):
             def check_element_existence_in_eaml(element):
-                if not Path(f"{path}/{element}").exists():
-                    raise Exception("EAML file/specialised directory struture error." + element + "is missing.")
+                if not Path(f"{path}/{element[0]}").exists():
+                    raise Exception(t("structure error") + t(f"structure error continuation for {element[1]}s #1") + element[0] + t(f"structure error continuation for {element[1]}s #2"))
 
-            elements = ["installer.jar", "mods", "info.json"]
+            elements = [
+                ["installer.jar", "file"],
+                ["mods", "dir"],
+                ["info.json", "file"]
+            ]
             for el in elements:
                 check_element_existence_in_eaml(el)
 
         if Eaml_path_class.is_dir():
             check_structure_correctness(Eaml_path_class)
-            continue_installation(Eaml_path, Minecraft_directory_path)
+            continue_installation(Eaml_path)
         elif Eaml_path_class.is_file():
             if Eaml_path_class.suffix.lower() == ".eaml":
                 if zipfile.is_zipfile(Eaml_path):
@@ -171,24 +191,24 @@ def install(Eaml_path, Minecraft_directory_path):
                             safe_extract(Eaml_path_class, temp_dir)
                             check_structure_correctness(temp_dir)
                             Eaml_path = temp_dir
-                            continue_installation(temp_dir, Minecraft_directory_path)
+                            continue_installation(temp_dir)
                     except zipfile.BadZipfile():
-                        raise Exception("EAML file archive is invalid or corrupted.")
+                        raise Exception(t("invalid or corrupted archive"))
                     except PermissionError:
-                        raise Exception("Permission denied")
+                        raise Exception(t("eaml permission denied"))
                     except Exception("Unsafe zip file (Zip Slip detected)."):
-                        raise Exception("Unsafe zip file (Zip Slip detected).")
+                        raise Exception(t("unsafe archive"))
                     except OSError as e:
-                        raise Exception("An error occured while trying to unzip the EAML file: " + str(e))
+                        raise Exception(t("unzipping error: ") + str(e))
                 else:
-                    raise Exception("EAML file is not a ZIP archive inside.")
+                    raise Exception(t("not an archive"))
             else:
-                raise Exception("Chosen file is not EAML")
+                raise Exception(t("not an eaml"))
         else:
-            raise Exception("An object in chosen path exists. But its not a file nor a directory.")
+            raise Exception("not a file or dir")
     else:
-        raise Exception("EAML file/specialised directory does not exist.")
+        raise Exception(t("not existing"))
 
-tkinter.Button(root, text="Install", command=lambda: install(minecraft_path_entry.get(), MINECRAFT_DIRECTORY_PATH)).pack(pady=80)
+tkinter.Button(root, text="Install", command=lambda: install(minecraft_path_entry.get())).pack(pady=80)
 
 root.mainloop()
