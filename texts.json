@@ -1,0 +1,69 @@
+{
+  "welcome": {
+    "en": "Welcome to EasyModLoader. Please choose a specialised directory or an EAML file to install mods fastly and easily. Than wait until the program says that it's done"
+  },
+  "choose eaml file": {
+    "en": "Choose an EAML file"
+  },
+  "or": {
+    "en": "or"
+  },
+  "choose spec dir": {
+    "en": "Choose an specialised directory"
+  },
+  "mods dir not empty question": {
+    "en": "Mods directory is not empty. For installation its content need to be cleaned. Do you want to clean its content [Y=Yes/N=No]: "
+  },
+  "mods dir not empty error": {
+    "en": "Mods directory is not empty!"
+  },
+  "java not found": {
+    "en": "Java not found."
+  },
+  "installer unknown error": {
+    "en": "An unknown error has occurred while trying to start or run a mod loader installer: "
+  },
+  "structure error": {
+    "en": "EAML file/specialised directory structure error."
+  },
+  "structure error continuation for files #1": {
+    "en": "",
+    "uk": "Файл "
+  },
+  "structure error continuation for files #2": {
+    "en": "is missing.",
+    "uk": "відсутній."
+  },
+  "structure error continuation for dirs #1": {
+    "en": "",
+    "uk": "Тека "
+  },
+  "structure error continuation for dirs #2": {
+    "en": "is missing.",
+    "uk": "відсутня."
+  },
+  "invalid or corrupted archive": {
+    "en": "The EAML file archive is invalid or corrupted."
+  },
+  "eaml permission denied": {
+    "en": "Permission for the EAML file denied"
+  },
+  "unsafe archive": {
+    "en": "The EAML file archive is unsafe (Zip Slip detected)."
+  },
+  "unzipping error": {
+    "en": "An error has occurred while trying to unzip the EAML file: "
+  },
+  "not an archive": {
+    "en": "The chosen EAML file is not a ZIP archive inside."
+  },
+  "not an eaml": {
+    "en": "Chosen file doesn't have an EAML extension"
+  },
+  "not a file or dir": {
+    "en": "An object in chosen path exists. But it is not a file nor a directory."
+  },
+  "not existing": {
+    "en": "EAML file/specialised directory does not exist."
+  }
+}
