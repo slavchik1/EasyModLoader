@@ -1,9 +1,9 @@
 {
   "welcome": {
-    "en": "Welcome to EasyModLoader. Please choose a specialised directory or an EAML file to install mods fastly and easily. Than wait until the program says that it's done"
+    "en": "Welcome to EasyModLoader. Please choose a specialised directory or an EMLD file to install mods fastly and easily. Than wait until the program says that it's done"
   },
-  "choose eaml file": {
-    "en": "Choose an EAML file"
+  "choose emld file": {
+    "en": "Choose an EMLD file"
   },
   "or": {
     "en": "or"
@@ -24,7 +24,7 @@
     "en": "An unknown error has occurred while trying to start or run a mod loader installer: "
   },
   "structure error": {
-    "en": "EAML file/specialised directory structure error."
+    "en": "EMLD file/specialised directory structure error."
   },
   "structure error continuation for files #1": {
     "en": "",
@@ -43,33 +43,39 @@
     "uk": "відсутня."
   },
   "invalid or corrupted archive": {
-    "en": "The EAML file archive is invalid or corrupted."
+    "en": "The EMLD file archive is invalid or corrupted."
   },
-  "eaml permission denied": {
-    "en": "Permission for the EAML file denied"
+  "emld permission denied": {
+    "en": "Permission for the EMLD file denied"
   },
   "unsafe archive": {
-    "en": "The EAML file archive is unsafe (Zip Slip detected)."
+    "en": "The EMLD file archive is unsafe (Zip Slip detected)."
   },
   "unzipping error": {
-    "en": "An error has occurred while trying to unzip the EAML file: "
+    "en": "An error has occurred while trying to unzip the EMLD file: "
   },
   "not an archive": {
-    "en": "The chosen EAML file is not a ZIP archive inside."
+    "en": "The chosen EMLD file is not a ZIP archive inside."
   },
-  "not an eaml": {
-    "en": "Chosen file doesn't have an EAML extension"
+  "not an emld": {
+    "en": "Chosen file doesn't have an EMLD extension"
   },
   "not a file or dir": {
     "en": "An object in chosen path exists. But it is not a file nor a directory."
   },
   "not existing": {
-    "en": "EAML file/specialised directory does not exist."
+    "en": "EMLD file/specialised directory does not exist."
   },
   "unknown os": {
     "en": "Unknown OS. EasyModLoader does not support "
   },
-  "eaml files": {
-    "en": "EAML files"
+  "emld files": {
+    "en": "EMLD files"
+  },
+  "installation interrupted": {
+    "en": "Installation process has been interrupted. "
+  },
+  "ok": {
+    "en": "OK"
   }
 }

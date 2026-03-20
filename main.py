@@ -14,6 +14,7 @@ import platform
 import tempfile
 import zipfile
 from multiprocessing import Process
+import sys
 
 
 
@@ -28,7 +29,8 @@ from multiprocessing import Process
 ################## TEXTS #######################
 ################################################
 
-TEXTS = json.load(open("texts.json", "r", encoding="utf-8"))
+with open("texts.json", "r", encoding="utf-8") as f:
+    TEXTS = json.load(f)
 
 
 
@@ -108,6 +110,18 @@ def t(key):
     return TEXTS[key][LANG]
 
 
+def error_window(text):
+    ew = tkinter.Tk()
+    ew.title("EasyModLoader error!")
+    ew.geometry("400x100")
+
+    tkinter.Label(ew, text=divide_text(t("installation interrupted") + text, 60)).pack(pady=10)
+    ok_button = tkinter.Button(ew, text=t("ok"), command=lambda: sys.exit(1))
+    ok_button.pack(pady=5)
+
+    ew.mainloop()
+    sys.exit(1)
+
 
 
 
@@ -122,24 +136,23 @@ def t(key):
 ################################################
 
 
-def install(Eaml_path):
-    with open(f"{Eaml_path}/info.json", "r", encoding="utf-8") as file:
-        INFO = json.load(file)
-
-    def continue_installation(eaml_path):
+def install(Emld_path):
+    def continue_installation(emld_path):
         mods_directory_path = Path(MINECRAFT_DIRECTORY_PATH + "/mods")
+        with open(f"{Emld_path}/info.json", "r", encoding="utf-8") as file:
+            INFO = json.load(file)
 
         if mods_directory_path.exists():
             if os.listdir(mods_directory_path):
                 if True:#input(t("mods dir not empty question")).upper() == "Y":
                     clear_the_directory(mods_directory_path)
-                    copy_directory_content(f"{Eaml_path}/mods", f"{MINECRAFT_DIRECTORY_PATH}/mods")
+                    copy_directory_content(f"{Emld_path}/mods", f"{MINECRAFT_DIRECTORY_PATH}/mods")
                 else:
                     raise Exception(t("mods dit not empty error"))
         else:
             os.mkdir("mods")
 
-        installer_command = ["java", "-jar", f"./{Eaml_path}/installer.jar"] + INFO["ADDITIONAL_INSTALLER_ARGUMENTS"]
+        installer_command = ["java", "-jar", f"./{Emld_path}/installer.jar"] + INFO["ADDITIONAL_INSTALLER_ARGUMENTS"]
 
         try:
             subprocess.run(installer_command)
@@ -149,13 +162,13 @@ def install(Eaml_path):
             raise Exception(t("installer unknown error") + str(e))
 
 
-    Eaml_path_class = Path(Eaml_path)
-    if Eaml_path_class.exists():
+    Emld_path_class = Path(Emld_path)
+    if Emld_path_class.exists():
 
         def check_structure_correctness(path):
-            def check_element_existence_in_eaml(element):
+            def check_element_existence_in_emld(element):
                 if not Path(f"{path}/{element[0]}").exists():
-                    raise Exception(t("structure error") + t(f"structure error continuation for {element[1]}s #1") + element[0] + t(f"structure error continuation for {element[1]}s #2"))
+                    error_window(t("structure error") + t(f"structure error continuation for {element[1]}s #1") + element[0] + t(f"structure error continuation for {element[1]}s #2"))
 
             elements = [
                 ["installer.jar", "file"],
@@ -163,57 +176,57 @@ def install(Eaml_path):
                 ["info.json", "file"]
             ]
             for el in elements:
-                check_element_existence_in_eaml(el)
+                check_element_existence_in_emld(el)
 
-        if Eaml_path_class.is_dir():
-            check_structure_correctness(Eaml_path_class)
-            continue_installation(Eaml_path)
-        elif Eaml_path_class.is_file():
-            if Eaml_path_class.suffix.lower() == ".eaml":
-                if zipfile.is_zipfile(Eaml_path):
+        if Emld_path_class.is_dir():
+            check_structure_correctness(Emld_path_class)
+            continue_installation(Emld_path)
+        elif Emld_path_class.is_file():
+            if Emld_path_class.suffix.lower() == ".emld":
+                if zipfile.is_zipfile(Emld_path):
                     try:
                         with tempfile.TemporaryDirectory(prefix="easymodloader_") as temp_dir:
-                            safe_extract(Eaml_path_class, temp_dir)
+                            safe_extract(Emld_path_class, temp_dir)
                             check_structure_correctness(temp_dir)
-                            Eaml_path = temp_dir
+                            Emld_path = temp_dir
                             continue_installation(temp_dir)
                     except zipfile.BadZipfile:
-                        raise Exception(t("invalid or corrupted archive"))
+                        error_window(t("invalid or corrupted archive"))
                     except PermissionError:
-                        raise Exception(t("eaml permission denied"))
+                        error_window(t("emld permission denied"))
                     except UnsafeZipError:
-                        raise Exception(t("unsafe archive"))
+                        error_window(t("unsafe archive"))
                     except OSError as e:
-                        raise Exception(t("unzipping error: ") + str(e))
+                        error_window(t("unzipping error: ") + str(e))
                 else:
-                    raise Exception(t("not an archive"))
+                    error_window(t("not an archive"))
             else:
-                raise Exception(t("not an eaml"))
+                error_window(t("not an emld"))
         else:
-            raise Exception("not a file or dir")
+            error_window(t("not a file or dir"))
     else:
-        raise Exception(t("not existing"))
+        error_window(t("not existing"))
 
 
 def check_process():
     if install_process.is_alive():
         root.after(100, check_process)
     else:
-        eaml_path_entry.config(state="normal")
+        emld_path_entry.config(state="normal")
         choose_file_button.config(state="normal")
         choose_dir_button.config(state="normal")
         install_button.config(state="normal")
-        print("Installation finished")
+        print("Installation process had ended")
 
 
 def start_installation():
     global install_process
-    eaml_path_entry.config(state="readonly")
+    emld_path_entry.config(state="readonly")
     choose_file_button.config(state="disabled")
     choose_dir_button.config(state="disabled")
     install_button.config(state="disabled")
 
-    install_process = Process(target=install, args=(eaml_path_entry.get(),))
+    install_process = Process(target=install, args=(emld_path_entry.get(),))
     install_process.start()
     check_process()
 
@@ -223,7 +236,7 @@ MINECRAFT_DIRECTORY_PATH = get_minecraft_directory_path()
 
 if __name__ == "__main__":
 
-    DEFAULT_EAML_PATH = "./test.eaml" # ! The parameter could be changed when giving the program
+    DEFAULT_EMLD_PATH = "./test.emld" # ! The parameter could be changed when giving the program
 
     root = tkinter.Tk()
     root.title("EasyModLoader")
@@ -231,16 +244,16 @@ if __name__ == "__main__":
 
     tkinter.Label(root, text=divide_text(t("welcome"), 60)).pack(pady=10)
 
-    eaml_path_entry = tkinter.Entry(root, width=40)
-    eaml_path_entry.pack(pady=5)
-    eaml_path_entry.insert(0, DEFAULT_EAML_PATH)
+    emld_path_entry = tkinter.Entry(root, width=40)
+    emld_path_entry.pack(pady=5)
+    emld_path_entry.insert(0, DEFAULT_EMLD_PATH)
 
     buttons_frame = tkinter.Frame(root)
     buttons_frame.pack()
-    choose_file_button = tkinter.Button(buttons_frame, text=t("choose eaml file"), command=lambda: choose_file(entry=eaml_path_entry, filetypes=[(t("eaml files"), "*.eaml")]))
+    choose_file_button = tkinter.Button(buttons_frame, text=t("choose emld file"), command=lambda: choose_file(entry=emld_path_entry, filetypes=[(t("emld files"), "*.emld")]))
     choose_file_button.pack(side="left", pady=5)
     tkinter.Label(buttons_frame, text=t("or")).pack(side="left")
-    choose_dir_button = tkinter.Button(buttons_frame, text=t("choose spec dir"), command=lambda: choose_directory(entry=eaml_path_entry))
+    choose_dir_button = tkinter.Button(buttons_frame, text=t("choose spec dir"), command=lambda: choose_directory(entry=emld_path_entry))
     choose_dir_button.pack(side="left", pady=5)
 
     install_button = tkinter.Button(root, text="Install", command=start_installation)
