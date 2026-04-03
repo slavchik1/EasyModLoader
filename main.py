@@ -22,6 +22,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(processName)s: %(message)s",
     stream=sys.stdout
 )
+logger = logging.getLogger(__name__)
 
 
 
@@ -201,14 +202,14 @@ def install(Emld_path):
         try:
             installer_command_process = subprocess.run(installer_command, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
-            logging.info("installer output:\n" + installer_command_process.stdout)
-            logging.info("installer finished successfully")
+            logger.info("installer output:\n%s", installer_command_process.stdout)
+            logger.info("installer finished successfully")
         except FileNotFoundError:
-            logging.exception("java not found")
+            logger.exception("java not found")
             raise Exception(t("java not found"))
         except subprocess.CalledProcessError as e:
-            logging.error("installer failed")
-            logging.error("installer output:\n" + (e.stdout or ""))
+            logger.error("installer failed")
+            logger.error("installer output:\n%s", e.stdout or "")
             raise Exception(t("installer unknown error") + t("exit code") + str(e.returncode) + t("full error:") + str(e))
 
     try:
@@ -272,12 +273,12 @@ def check_process():
         choose_file_button.config(state="normal")
         choose_dir_button.config(state="normal")
         install_button.config(state="normal")
-        print("Installation process had ended")
+        logger.info("installation process ended")
         if install_process.exitcode == 0:
-            print("Installation completed successfully")
+            logger.info("installation completed successfully")
             error_window("install complete success")
         else:
-            print(f"Installation failed. Process exit code: {install_process.exitcode}")
+            logger.error("installation failed. Process exit code: %s", install_process.exitcode)
 
 
 
