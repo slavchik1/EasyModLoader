@@ -1,5 +1,5 @@
 ################################################
-################# IMPORTS ######################
+######### IMPORTS AND BASIC CONFIG #############
 ################################################
 
 import subprocess
@@ -15,7 +15,13 @@ import tempfile
 import zipfile
 import sys
 from multiprocessing import Process
+import logging
 
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s [%(levelname)s] %(processName)s: %(message)s",
+    stream=sys.stdout
+)
 
 
 
@@ -142,7 +148,7 @@ def choice_window(main_text, option_1, option_2, title="EasyModLoader choice"):
         result = value
         cw.destroy()
 
-    tkinter.label(text=divide_text(main_text, 60))
+    tkinter.Label(cw, text=divide_text(main_text, 60)).pack()
     cw_buttons_frame = tkinter.Frame(cw)
     cw_buttons_frame.pack()
     choice_button_1 = tkinter.Button(cw_buttons_frame, text=option_1[0], command=lambda: set_choice(option_1[1]))
@@ -193,10 +199,16 @@ def install(Emld_path):
         installer_command = ["java", "-jar", str(emld_path / "installer.jar")] + info["ADDITIONAL_INSTALLER_ARGUMENTS"]
 
         try:
-            subprocess.run(installer_command, check=True)
+            installer_command_process = subprocess.run(installer_command, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+            logging.info("installer output:\n" + installer_command_process.stdout)
+            logging.info("installer finished successfully")
         except FileNotFoundError:
+            logging.exception("java not found")
             raise Exception(t("java not found"))
         except subprocess.CalledProcessError as e:
+            logging.error("installer failed")
+            logging.error("installer output:\n" + (e.stdout or ""))
             raise Exception(t("installer unknown error") + t("exit code") + str(e.returncode) + t("full error:") + str(e))
 
     try:

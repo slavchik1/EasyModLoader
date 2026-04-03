@@ -92,5 +92,11 @@
   },
   "full error": {
     "en": "Full error: "
+  },
+  "yes": {
+    "en": "Yes"
+  },
+  "no": {
+    "en": "No"
   }
 }
