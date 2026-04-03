@@ -12,7 +12,7 @@
     "en": "Choose an specialised directory"
   },
   "mods dir not empty question": {
-    "en": "Mods directory is not empty. For installation its content need to be cleaned. Do you want to clean its content [Y=Yes/N=No]: "
+    "en": "Mods directory is not empty. For installation its content need to be cleaned. Do you want to clean its content?"
   },
   "mods dir not empty error": {
     "en": "Mods directory is not empty!"
@@ -21,7 +21,7 @@
     "en": "Java not found."
   },
   "installer unknown error": {
-    "en": "An unknown error has occurred while trying to start or run a mod loader installer: "
+    "en": "An unknown error has occurred while trying to start or run a mod loader installer. "
   },
   "structure error": {
     "en": "EMLD file/specialised directory structure error."
@@ -73,9 +73,24 @@
     "en": "EMLD files"
   },
   "installation interrupted": {
-    "en": "Installation process has been interrupted. "
+    "en": "Installation process has been interrupted."
   },
   "ok": {
     "en": "OK"
+  },
+  "choice window closed": {
+    "en": "Choice window had closed without any option chosen."
+  },
+  "eml choice": {
+    "en": "EasyModLoader choice"
+  },
+  "eml error": {
+    "en": "EasyModLoader error!"
+  },
+  "exit code": {
+    "en": "Exit code: "
+  },
+  "full error": {
+    "en": "Full error: "
   }
 }

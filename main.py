@@ -13,10 +13,8 @@ import textwrap
 import platform
 import tempfile
 import zipfile
-from multiprocessing import Process
 import sys
-
-
+from multiprocessing import Process
 
 
 
@@ -26,7 +24,7 @@ import sys
 
 
 ################################################
-################## TEXTS #######################
+################# RESOURCES ####################
 ################################################
 
 with open("texts.json", "r", encoding="utf-8") as f:
@@ -57,10 +55,12 @@ def copy_directory_content(source, destination):
         dst_path = os.path.join(destination, f)
 
         if os.path.isfile(src_path):
-            shutil.copy(src_path, dst_path)
+            shutil.copy2(src_path, dst_path)
 
 
-def choose_file(entry, filetypes=[]):
+def choose_file(entry, filetypes=None):
+    if filetypes is None:
+        filetypes = []
     path = filedialog.askopenfilename(filetypes=filetypes)
     if path:
         entry.delete(0, tkinter.END)
@@ -93,26 +93,31 @@ def get_minecraft_directory_path():
 class UnsafeZipError(Exception):
     pass
 
+
 def safe_extract(zip_path, destination):
     destination = Path(destination).resolve()
 
     with zipfile.ZipFile(zip_path, "r") as z:
         for member in z.infolist():
-            member_path = destination / member.filename
+            member_path = (destination / member.filename).resolve()
 
-            if not member_path.resolve().startswith(destination):
-                raise UnsafeZipError
+            try:
+                member_path.relative_to(destination)
+            except ValueError:
+                raise UnsafeZipError(f"Unsafe path in archive: {member.filename}")
 
-            z.extract(member, destination)
+        z.extractall(destination)
 
 
 def t(key):
     return TEXTS[key][LANG]
 
 
-def error_window(text):
-    ew = tkinter.Tk()
-    ew.title("EasyModLoader error!")
+def error_window(text, title="EasyModLoader error!"):
+    tkinter.Tk().withdraw()
+
+    ew = tkinter.Toplevel()
+    ew.title(title)
     ew.geometry("400x100")
 
     tkinter.Label(ew, text=divide_text(t("installation interrupted") + text, 60)).pack(pady=10)
@@ -121,6 +126,37 @@ def error_window(text):
 
     ew.mainloop()
     sys.exit(1)
+
+
+def choice_window(main_text, option_1, option_2, title="EasyModLoader choice"):
+    tkinter.Tk().withdraw()
+
+    cw = tkinter.Toplevel()
+    cw.title(title)
+    cw.geometry("400x100")
+
+    result = None
+
+    def set_choice(value):
+        nonlocal result
+        result = value
+        cw.destroy()
+
+    tkinter.label(text=divide_text(main_text, 60))
+    cw_buttons_frame = tkinter.Frame(cw)
+    cw_buttons_frame.pack()
+    choice_button_1 = tkinter.Button(cw_buttons_frame, text=option_1[0], command=lambda: set_choice(option_1[1]))
+    choice_button_1.pack(side="left", pady=5)
+    choice_button_2 = tkinter.Button(cw_buttons_frame, text=option_2[0], command=lambda: set_choice(option_2[1]))
+    choice_button_2.pack(side="left", pady=5)
+
+    cw.mainloop()
+
+    if result is None:
+        error_window(t("choice window closed"))
+        return None
+
+    return result
 
 
 
@@ -138,74 +174,82 @@ def error_window(text):
 
 def install(Emld_path):
     def continue_installation(emld_path):
-        mods_directory_path = Path(MINECRAFT_DIRECTORY_PATH + "/mods")
-        with open(f"{Emld_path}/info.json", "r", encoding="utf-8") as file:
-            INFO = json.load(file)
+        emld_path = Path(emld_path)
+        mods_directory_path = Path(MINECRAFT_DIRECTORY_PATH) / "mods"
 
-        if mods_directory_path.exists():
-            if os.listdir(mods_directory_path):
-                if True:#input(t("mods dir not empty question")).upper() == "Y":
-                    clear_the_directory(mods_directory_path)
-                    copy_directory_content(f"{Emld_path}/mods", f"{MINECRAFT_DIRECTORY_PATH}/mods")
-                else:
-                    raise Exception(t("mods dit not empty error"))
+        with open(emld_path / "info.json", "r", encoding="utf-8") as file:
+            info = json.load(file)
+
+        mods_directory_path.mkdir(parents=True, exist_ok=True)
+
+        if any(mods_directory_path.iterdir()):
+            if choice_window(t("mods dir not empty question"), [t("yes"), True], [t("no"), False]):
+                copy_directory_content(emld_path / "mods", mods_directory_path)
+            else:
+                raise Exception(t("mods dir not empty error"))
         else:
-            os.mkdir("mods")
+            copy_directory_content(emld_path / "mods", mods_directory_path)
 
-        installer_command = ["java", "-jar", f"./{Emld_path}/installer.jar"] + INFO["ADDITIONAL_INSTALLER_ARGUMENTS"]
+        installer_command = ["java", "-jar", str(emld_path / "installer.jar")] + info["ADDITIONAL_INSTALLER_ARGUMENTS"]
 
         try:
-            subprocess.run(installer_command)
+            subprocess.run(installer_command, check=True)
         except FileNotFoundError:
             raise Exception(t("java not found"))
         except subprocess.CalledProcessError as e:
-            raise Exception(t("installer unknown error") + str(e))
+            raise Exception(t("installer unknown error") + t("exit code") + str(e.returncode) + t("full error:") + str(e))
 
+    try:
+        Emld_path_class = Path(Emld_path)
+        if Emld_path_class.exists():
 
-    Emld_path_class = Path(Emld_path)
-    if Emld_path_class.exists():
+            def check_structure_correctness(path):
+                path = Path(path)
 
-        def check_structure_correctness(path):
-            def check_element_existence_in_emld(element):
-                if not Path(f"{path}/{element[0]}").exists():
-                    error_window(t("structure error") + t(f"structure error continuation for {element[1]}s #1") + element[0] + t(f"structure error continuation for {element[1]}s #2"))
+                required_elements = [
+                    ("installer.jar", "file"),
+                    ("mods", "dir"),
+                    ("info.json", "file"),
+                ]
 
-            elements = [
-                ["installer.jar", "file"],
-                ["mods", "dir"],
-                ["info.json", "file"]
-            ]
-            for el in elements:
-                check_element_existence_in_emld(el)
+                for name, expected_type in required_elements:
+                    element_path = path / name
+                    if not element_path.exists():
+                        error_window(t("structure error") + t(f"structure error continuation for {expected_type}s #1") + name + t(f"structure error continuation for {expected_type}s #2"))
+                    if expected_type == "file" and not element_path.is_file():
+                        error_window(t("structure error") + f" '{name}' exists, but it is not a file.")
+                    if expected_type == "dir" and not element_path.is_dir():
+                        error_window(t("structure error") + f" '{name}' exists, but it is not a directory.")
 
-        if Emld_path_class.is_dir():
-            check_structure_correctness(Emld_path_class)
-            continue_installation(Emld_path)
-        elif Emld_path_class.is_file():
-            if Emld_path_class.suffix.lower() == ".emld":
-                if zipfile.is_zipfile(Emld_path):
-                    try:
-                        with tempfile.TemporaryDirectory(prefix="easymodloader_") as temp_dir:
-                            safe_extract(Emld_path_class, temp_dir)
-                            check_structure_correctness(temp_dir)
-                            Emld_path = temp_dir
-                            continue_installation(temp_dir)
-                    except zipfile.BadZipfile:
-                        error_window(t("invalid or corrupted archive"))
-                    except PermissionError:
-                        error_window(t("emld permission denied"))
-                    except UnsafeZipError:
-                        error_window(t("unsafe archive"))
-                    except OSError as e:
-                        error_window(t("unzipping error: ") + str(e))
+            if Emld_path_class.is_dir():
+                check_structure_correctness(Emld_path_class)
+                continue_installation(Emld_path)
+            elif Emld_path_class.is_file():
+                if Emld_path_class.suffix.lower() == ".emld":
+                    if zipfile.is_zipfile(Emld_path):
+                        try:
+                            with tempfile.TemporaryDirectory(prefix="easymodloader_") as temp_dir:
+                                safe_extract(Emld_path_class, temp_dir)
+                                check_structure_correctness(temp_dir)
+                                continue_installation(temp_dir)
+                        except zipfile.BadZipfile:
+                            error_window(t("invalid or corrupted archive"))
+                        except PermissionError:
+                            error_window(t("emld permission denied"))
+                        except UnsafeZipError:
+                            error_window(t("unsafe archive"))
+                        except OSError as e:
+                            error_window(t("unzipping error: ") + str(e))
+                    else:
+                        error_window(t("not an archive"))
                 else:
-                    error_window(t("not an archive"))
+                    error_window(t("not an emld"))
             else:
-                error_window(t("not an emld"))
+                error_window(t("not a file or dir"))
         else:
-            error_window(t("not a file or dir"))
-    else:
-        error_window(t("not existing"))
+            error_window(t("not existing"))
+    except Exception as e:
+        error_window(str(e))
 
 
 def check_process():
@@ -217,6 +261,12 @@ def check_process():
         choose_dir_button.config(state="normal")
         install_button.config(state="normal")
         print("Installation process had ended")
+        if install_process.exitcode == 0:
+            print("Installation completed successfully")
+            error_window("install complete success")
+        else:
+            print(f"Installation failed. Process exit code: {install_process.exitcode}")
+
 
 
 def start_installation():
@@ -226,7 +276,7 @@ def start_installation():
     choose_dir_button.config(state="disabled")
     install_button.config(state="disabled")
 
-    install_process = Process(target=install, args=(emld_path_entry.get(),))
+    install_process = (Process(target=install, args=(emld_path_entry.get(),)))
     install_process.start()
     check_process()
 
