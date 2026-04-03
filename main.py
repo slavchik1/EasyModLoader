@@ -17,11 +17,16 @@ import sys
 from multiprocessing import Process
 import logging
 
+LOG_FILE_PATH = Path(__file__).with_name("easymodloader.log")
+
 logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s [%(levelname)s] %(processName)s: %(message)s",
-    stream=sys.stdout,
-    force=True
+    force=True,
+    handlers=[
+        logging.FileHandler(LOG_FILE_PATH, encoding="utf-8"), # If that line is commented, there isn't any log in the file. The line can be commented for that purpose.
+        logging.StreamHandler(sys.stdout)
+    ]
 )
 logger = logging.getLogger(__name__)
 
@@ -122,6 +127,7 @@ def t(key):
 
 
 def error_window(text, title="EasyModLoader error!"):
+    logger.error("error window shown: %s", text)
     tkinter.Tk().withdraw()
 
     ew = tkinter.Toplevel()
@@ -181,6 +187,8 @@ def choice_window(main_text, option_1, option_2, title="EasyModLoader choice"):
 
 
 def install(Emld_path):
+    logger.info("installation worker started for path: %s", Emld_path)
+
     def continue_installation(emld_path):
         emld_path = Path(emld_path)
         mods_directory_path = Path(MINECRAFT_DIRECTORY_PATH) / "mods"
@@ -263,6 +271,7 @@ def install(Emld_path):
         else:
             error_window(t("not existing"))
     except Exception as e:
+        logger.exception("installation crashed")
         error_window(str(e))
 
 
@@ -285,6 +294,7 @@ def check_process():
 
 def start_installation():
     global install_process
+    logger.info("starting installation from ui with path: %s", emld_path_entry.get())
     emld_path_entry.config(state="readonly")
     choose_file_button.config(state="disabled")
     choose_dir_button.config(state="disabled")
@@ -298,7 +308,10 @@ def start_installation():
 LANG = "en" # ! The parameter could be changed when giving the program
 MINECRAFT_DIRECTORY_PATH = get_minecraft_directory_path()
 
+logger.info("logging initialized. log file: %s", LOG_FILE_PATH)
+
 if __name__ == "__main__":
+    logger.info("application startup")
 
     DEFAULT_EMLD_PATH = "./test.emld" # ! The parameter could be changed when giving the program
 
