@@ -24,7 +24,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(processName)s: %(message)s",
     force=True,
     handlers=[
-        logging.FileHandler(LOG_FILE_PATH, encoding="utf-8"), # If that line is commented, there isn't any log in the file. The line can be commented for that purpose.
+        logging.FileHandler(LOG_FILE_PATH, encoding="utf-8"), # If that line is commented, there isn't any log in the file. ! The line can be commented for that purpose.
         logging.StreamHandler(sys.stdout)
     ]
 )
@@ -305,7 +305,7 @@ def start_installation():
     check_process()
 
 
-LANG = "en" # ! The parameter could be changed when giving the program
+LANG = "en" # ! The parameter could be changed
 MINECRAFT_DIRECTORY_PATH = get_minecraft_directory_path()
 
 logger.info("logging initialized. log file: %s", LOG_FILE_PATH)
@@ -313,7 +313,7 @@ logger.info("logging initialized. log file: %s", LOG_FILE_PATH)
 if __name__ == "__main__":
     logger.info("application startup")
 
-    DEFAULT_EMLD_PATH = "./test.emld" # ! The parameter could be changed when giving the program
+    DEFAULT_EMLD_PATH = "./test.emld" # ! The parameter could be changed the program
 
     root = tkinter.Tk()
     root.title("EasyModLoader")
