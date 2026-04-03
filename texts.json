@@ -78,11 +78,8 @@
   "ok": {
     "en": "OK"
   },
-  "choice window closed": {
-    "en": "Choice window had closed without any option chosen."
-  },
-  "eml choice": {
-    "en": "EasyModLoader choice"
+  "eml info": {
+    "en": "EasyModLoader information"
   },
   "eml error": {
     "en": "EasyModLoader error!"

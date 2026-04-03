@@ -16,6 +16,7 @@ import zipfile
 import sys
 from multiprocessing import Process
 import logging
+from tkinter import messagebox
 
 LOG_FILE_PATH = Path(__file__).with_name("easymodloader.log")
 
@@ -126,51 +127,29 @@ def t(key):
     return TEXTS[key][LANG]
 
 
-def error_window(text, title="EasyModLoader error!"):
-    logger.error("error window shown: %s", text)
+def info_window(text, title=None, exitcode=0):
+    if title is None:
+        title = t("eml info")
     tkinter.Tk().withdraw()
 
-    ew = tkinter.Toplevel()
-    ew.title(title)
-    ew.geometry("400x100")
+    iw = tkinter.Toplevel()
+    iw.title(title)
+    iw.geometry("400x100")
 
-    tkinter.Label(ew, text=divide_text(t("installation interrupted") + text, 60)).pack(pady=10)
-    ok_button = tkinter.Button(ew, text=t("ok"), command=lambda: sys.exit(1))
+    tkinter.Label(iw, text=divide_text(text, 60)).pack(pady=10)
+    ok_button = tkinter.Button(iw, text=t("ok"), command=lambda: sys.exit(exitcode))
     ok_button.pack(pady=5)
 
-    ew.mainloop()
-    sys.exit(1)
+    iw.mainloop()
+    sys.exit(exitcode)
 
 
-def choice_window(main_text, option_1, option_2, title="EasyModLoader choice"):
-    tkinter.Tk().withdraw()
+def error_window(text, title=None, exitcode=1):
+    if title is None:
+        title = t("eml error")
+    logger.error("error window shown: %s", text)
 
-    cw = tkinter.Toplevel()
-    cw.title(title)
-    cw.geometry("400x100")
-
-    result = None
-
-    def set_choice(value):
-        nonlocal result
-        result = value
-        cw.destroy()
-
-    tkinter.Label(cw, text=divide_text(main_text, 60)).pack()
-    cw_buttons_frame = tkinter.Frame(cw)
-    cw_buttons_frame.pack()
-    choice_button_1 = tkinter.Button(cw_buttons_frame, text=option_1[0], command=lambda: set_choice(option_1[1]))
-    choice_button_1.pack(side="left", pady=5)
-    choice_button_2 = tkinter.Button(cw_buttons_frame, text=option_2[0], command=lambda: set_choice(option_2[1]))
-    choice_button_2.pack(side="left", pady=5)
-
-    cw.mainloop()
-
-    if result is None:
-        error_window(t("choice window closed"))
-        return None
-
-    return result
+    info_window(text, title, exitcode)
 
 
 
@@ -199,7 +178,7 @@ def install(Emld_path):
         mods_directory_path.mkdir(parents=True, exist_ok=True)
 
         if any(mods_directory_path.iterdir()):
-            if choice_window(t("mods dir not empty question"), [t("yes"), True], [t("no"), False]):
+            if messagebox.askyesno("EasyModLoader", t("mods dir not empty question")):
                 copy_directory_content(emld_path / "mods", mods_directory_path)
             else:
                 raise Exception(t("mods dir not empty error"))
@@ -286,7 +265,7 @@ def check_process():
         logger.info("installation process ended")
         if install_process.exitcode == 0:
             logger.info("installation completed successfully")
-            error_window("install complete success")
+            info_window("install complete success")
         else:
             logger.error("installation failed. Process exit code: %s", install_process.exitcode)
 
