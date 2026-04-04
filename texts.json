@@ -1,30 +1,39 @@
 {
   "welcome": {
-    "en": "Welcome to EasyModLoader. Please choose a specialised directory or an EMLD file to install mods fastly and easily. Than wait until the program says that it's done"
+    "en": "Welcome to EasyModLoader. Please choose a specialised directory or an EMLD file to install mods fastly and easily. Than wait until the program says that it's done.",
+    "uk": "Вітаємо до EasyModLoader. Будь ласка, оберіть спеціалізовану теку або EMLD-файл, щоб інсталювати моди швидко та просто. Потім чекайте допоки програма не скаже, що інсталяція завершена."
   },
   "choose emld file": {
-    "en": "Choose an EMLD file"
+    "en": "Choose an EMLD file",
+    "uk": "Оберіть EMLD-файл"
   },
   "or": {
-    "en": "or"
+    "en": "or",
+    "uk": "або"
   },
   "choose spec dir": {
-    "en": "Choose an specialised directory"
+    "en": "Choose an specialised directory",
+    "uk": "Оберіть спеціалізовану теку"
   },
   "mods dir not empty question": {
-    "en": "Mods directory is not empty. For installation its content need to be cleaned. Do you want to clean its content?"
+    "en": "Mods directory is not empty. For installation its content need to be cleaned. Do you want to clean its content?",
+    "uk": "Тека з модами (mods) не порожня. Для подальшої інсталяції її зміст повинно бути видалено. Чи бажаєте ви видалити її зміст?"
   },
   "mods dir not empty error": {
-    "en": "Mods directory is not empty!"
+    "en": "Mods directory is not empty!",
+    "uk": "Тека з модами (mods) не порожня!"
   },
   "java not found": {
-    "en": "Java not found."
+    "en": "Java not found.",
+    "uk": "Java не знайдено"
   },
   "installer unknown error": {
-    "en": "An unknown error has occurred while trying to start or run a mod loader installer. "
+    "en": "An unknown error has occurred while trying to start or running a mod loader installer. ",
+    "uk": "Виникла ніведома помилка під час спроби запуску або роботи завантажувача модів (модлоудера)."
   },
   "structure error": {
-    "en": "EMLD file/specialised directory structure error."
+    "en": "EMLD file/specialised directory structure error.",
+    "uk": "Помилка структуру EMLD-файлу/спеціалізованої теки."
   },
   "structure error continuation for files #1": {
     "en": "",
@@ -43,57 +52,67 @@
     "uk": "відсутня."
   },
   "invalid or corrupted archive": {
-    "en": "The EMLD file archive is invalid or corrupted."
+    "en": "The EMLD file archive is invalid or corrupted.",
+    "uk": "Архів EMLD-файлу недійсний або пошкоджений"
   },
   "emld permission denied": {
-    "en": "Permission for the EMLD file denied"
+    "en": "Permission for the EMLD file denied.",
+    "uk": "Доступ до EMLD-файлу відхилено"
   },
   "unsafe archive": {
-    "en": "The EMLD file archive is unsafe (Zip Slip detected)."
+    "en": "The EMLD file archive is unsafe (Zip Slip vulnerability detected).",
+    "uk": "Архів EMLD-файлу небезпечний (Виявлено вразливість Zip Slip)"
   },
   "unzipping error": {
-    "en": "An error has occurred while trying to unzip the EMLD file: "
+    "en": "An error has occurred while trying to unzip the EMLD file: ",
+    "uk": "Під час спроби розархівування EMLD-файлу виникла помилка: "
   },
   "not an archive": {
-    "en": "The chosen EMLD file is not a ZIP archive inside."
+    "en": "The chosen EMLD file is not a ZIP archive inside.",
+    "uk": "Обраний EMLD-файл не є ZIP-архівом усередині."
   },
   "not an emld": {
-    "en": "Chosen file doesn't have an EMLD extension"
+    "en": "Chosen file doesn't have an EMLD extension",
+    "uk": "Обраний файл не має розширення EMLD"
   },
   "not a file or dir": {
-    "en": "An object in chosen path exists. But it is not a file nor a directory."
+    "en": "An object in chosen path exists. But it is not a file nor a directory.",
+    "uk": "Обʼєкт за шляхом існує, але він і не файл, і не тека."
   },
   "not existing": {
-    "en": "EMLD file/specialised directory does not exist."
+    "en": "EMLD file/specialised directory does not exist.",
+    "uk": "EMLD-файл/спеціалізована тека не існує"
   },
   "unknown os": {
-    "en": "Unknown OS. EasyModLoader does not support "
+    "en": "Unknown OS that EasyModLoader does not support.",
+    "uk": "Невідома ОС, яку EasyModLoader не підтримує."
   },
   "emld files": {
-    "en": "EMLD files"
+    "en": "EMLD files",
+    "uk": "EMLD-файли"
   },
   "installation interrupted": {
-    "en": "Installation process has been interrupted."
+    "en": "Installation process has been interrupted.",
+    "uk": "Процес інсталяції перервано."
   },
   "ok": {
-    "en": "OK"
+    "en": "OK",
+    "uk": "ОК"
   },
   "eml info": {
-    "en": "EasyModLoader information"
+    "en": "EasyModLoader information",
+    "uk": "Інформація EasyModLoader"
   },
   "eml error": {
-    "en": "EasyModLoader error!"
+    "en": "EasyModLoader error!",
+    "uk": "Помилка EasyModLoader!"
   },
   "exit code": {
-    "en": "Exit code: "
+    "en": "Exit code: ",
+    "uk": "Код виходу: "
   },
   "full error": {
-    "en": "Full error: "
-  },
-  "yes": {
-    "en": "Yes"
-  },
-  "no": {
-    "en": "No"
+    "en": "Full error: ",
+    "uk": "Зміст повної помилки: "
   }
 }

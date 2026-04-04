@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 ################# RESOURCES ####################
 ################################################
 
-# /// This line would be changed to files' contents when making a single-file release
+# /// This lines would be changed to files' contents when making a single-file release
 with open("texts.json", "r", encoding="utf-8") as f:
     TEXTS = json.load(f)
 with open("planet.svg", "r", encoding="utf-8") as f:
@@ -322,6 +322,27 @@ if __name__ == "__main__":
     choose_dir_button.pack(side="left", pady=5)
 
     install_button = tkinter.Button(root, text="Install", command=start_installation)
-    install_button.pack(pady=80)
+    install_button.pack(pady=60)
+
+    bottom_frame = tkinter.Frame()
+    bottom_frame.pack()
+
+    PLANET_PNG = SVG2PNG(PLANET_SVG, 30, True, root)
+    planet_img = tkinter.Label(bottom_frame, image=PLANET_PNG)
+    planet_img.pack(side="left")
+
+    LANGS = {
+        "English": "en",
+        "Українська": "uk"
+    }
+
+    lang_dropdown_list = tkinter.OptionMenu(bottom_frame, tkinter.StringVar(value=list(LANGS.keys())[0]), *LANGS.keys())
+    lang_dropdown_list.pack()
+
+    tkinter.Frame(bottom_frame, width=300).pack()
+
+    QUESTION_MARK_PNG = SVG2PNG(QUESTION_MARK_SVG, 30, True, root)
+    question_mark_img = tkinter.Label(bottom_frame, image=QUESTION_MARK_PNG)
+    question_mark_img.pack(side="right")
 
     root.mainloop()
