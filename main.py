@@ -25,7 +25,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(processName)s: %(message)s",
     force=True,
     handlers=[
-        logging.FileHandler(LOG_FILE_PATH, encoding="utf-8"), # If that line is commented, there isn't any log in the file. ! The line can be commented for that purpose.
+        logging.FileHandler(LOG_FILE_PATH, encoding="utf-8"), # If that line is commented, there isn't any log in the file. ! The line can be commented for that purpose. /// The line is commented when making a single-file release
         logging.StreamHandler(sys.stdout)
     ]
 )
@@ -41,8 +41,13 @@ logger = logging.getLogger(__name__)
 ################# RESOURCES ####################
 ################################################
 
+# /// This line would be changed to files' contents when making a single-file release
 with open("texts.json", "r", encoding="utf-8") as f:
     TEXTS = json.load(f)
+with open("planet.svg", "r", encoding="utf-8") as f:
+    PLANET_SVG = f.read()
+with open("question_mark.svg", "r", encoding="utf-8") as f:
+    QUESTION_MARK_SVG = f.read()
 
 
 
@@ -57,6 +62,10 @@ with open("texts.json", "r", encoding="utf-8") as f:
 ################################################
 ########### FUNCTIONS AND CLASSES ##############
 ################################################
+
+# /// The line would be changed to BasicVibeCodedSVG2PNGConverter's contents when making a single-file release
+from BasicVibeCodedSVG2PNGConverter import SVG2PNG
+
 
 def clear_the_directory(path):
     shutil.rmtree(path)
