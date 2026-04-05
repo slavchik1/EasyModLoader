@@ -48,6 +48,14 @@ with open("planet.svg", "r", encoding="utf-8") as f:
     PLANET_SVG = f.read()
 with open("question_mark.svg", "r", encoding="utf-8") as f:
     QUESTION_MARK_SVG = f.read()
+with open("logo.svg", "r", encoding="utf-8") as f:
+    LOGO_SVG = f.read()
+with open("logo_installation_process/en.svg") as f_en:
+    with open("logo_installation_process/uk.svg") as f_uk:
+        LOGO_INSTALLATION_PROCESS_SVG = {
+            "en": f_en.read(),
+            "uk": f_uk.read()
+        }
 
 
 
@@ -159,6 +167,10 @@ def error_window(text, title=None, exitcode=1):
     logger.error("error window shown: %s", text)
 
     info_window(text, title, exitcode)
+
+
+def reverse_dict(dictionary):
+    return {v: k for k, v in dictionary.items()}
 
 
 
@@ -307,6 +319,9 @@ if __name__ == "__main__":
     root.title("EasyModLoader")
     root.geometry("500x350")
 
+    LOGO_PNG = SVG2PNG(LOGO_SVG, 256, True, root)
+    root.iconphoto(True, LOGO_PNG)
+
     tkinter.Label(root, text=divide_text(t("welcome"), 60)).pack(pady=10)
 
     emld_path_entry = tkinter.Entry(root, width=40)
@@ -336,10 +351,18 @@ if __name__ == "__main__":
         "Українська": "uk"
     }
 
-    lang_dropdown_list = tkinter.OptionMenu(bottom_frame, tkinter.StringVar(value=list(LANGS.keys())[0]), *LANGS.keys())
-    lang_dropdown_list.pack()
+    tkinter.Frame(bottom_frame, width=3).pack(side="left")
 
-    tkinter.Frame(bottom_frame, width=300).pack()
+    def change_lang(new_lang):
+        global LANG
+        LANG = new_lang
+
+    lang_from_dropdown_list = tkinter.StringVar(value=list(LANGS.keys())[0])
+    lang_dropdown_list = tkinter.OptionMenu(bottom_frame, lang_from_dropdown_list, *LANGS.keys(), command=lambda selected_val: change_lang(LANGS[selected_val]))
+    lang_dropdown_list.config(width=8)
+    lang_dropdown_list.pack(side="left")
+
+    tkinter.Frame(bottom_frame, width=275).pack()
 
     QUESTION_MARK_PNG = SVG2PNG(QUESTION_MARK_SVG, 30, True, root)
     question_mark_img = tkinter.Label(bottom_frame, image=QUESTION_MARK_PNG)

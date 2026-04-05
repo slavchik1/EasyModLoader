@@ -187,12 +187,36 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
 
     def parse_color(value):
         if not value or value == transparent:
-            return 0
+            return None
         value = value.strip().lower()
-        if value in {"#000000", "black"}:
-            return 255
-        if value in {"#ffffff", "white"}:
-            return 0
+        named = {
+            "black": (0, 0, 0),
+            "white": (255, 255, 255),
+            "red": (255, 0, 0),
+            "green": (0, 128, 0),
+            "blue": (0, 0, 255),
+            "yellow": (255, 255, 0),
+            "gray": (128, 128, 128),
+            "grey": (128, 128, 128),
+            "silver": (192, 192, 192),
+            "maroon": (128, 0, 0),
+            "lime": (0, 255, 0),
+            "olive": (128, 128, 0),
+            "navy": (0, 0, 128),
+            "teal": (0, 128, 128),
+            "aqua": (0, 255, 255),
+            "fuchsia": (255, 0, 255),
+            "magenta": (255, 0, 255),
+            "cyan": (0, 255, 255),
+        }
+        if value in named:
+            return named[value]
+        if value.startswith("#"):
+            hex_value = value[1:]
+            if len(hex_value) == 3:
+                return tuple(int(char * 2, 16) for char in hex_value)
+            if len(hex_value) == 6:
+                return tuple(int(hex_value[index:index + 2], 16) for index in range(0, 6, 2))
         raise ValueError(f"Unsupported color: {value}")
 
     def parse_opacity(value, default=1.0):
@@ -220,29 +244,61 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
         nearest_y = ay + t * dy
         return (px - nearest_x) ** 2 + (py - nearest_y) ** 2
 
-    def fill_polygon_mask(mask, width, height, subpaths, alpha):
+    def parse_fill_rule(value):
+        if not value:
+            return "nonzero"
+        value = value.strip().lower()
+        if value in {"nonzero", "evenodd"}:
+            return value
+        raise ValueError(f"Unsupported fill rule: {value}")
+
+    def winding_delta(px, a, b):
+        x1, y1 = a
+        x2, y2 = b
+        if y1 <= y2:
+            if not (y1 <= px[1] < y2):
+                return 0
+            return 1 if ((x2 - x1) * (px[1] - y1) - (px[0] - x1) * (y2 - y1)) > 0 else 0
+        if not (y2 <= px[1] < y1):
+            return 0
+        return -1 if ((x2 - x1) * (px[1] - y1) - (px[0] - x1) * (y2 - y1)) < 0 else 0
+
+    def fill_polygon_mask(mask, width, height, subpaths, alpha, fill_rule="nonzero"):
         for y in range(height):
             scan_y = y + 0.5
-            intersections = []
-            for subpath in subpaths:
-                for index in range(len(subpath) - 1):
-                    x1, y1 = subpath[index]
-                    x2, y2 = subpath[index + 1]
-                    if y1 == y2:
+            row_offset = y * width
+            if fill_rule == "evenodd":
+                intersections = []
+                for subpath in subpaths:
+                    for index in range(len(subpath) - 1):
+                        x1, y1 = subpath[index]
+                        x2, y2 = subpath[index + 1]
+                        if y1 == y2:
+                            continue
+                        if (y1 <= scan_y < y2) or (y2 <= scan_y < y1):
+                            t = (scan_y - y1) / (y2 - y1)
+                            intersections.append(x1 + t * (x2 - x1))
+                intersections.sort()
+                for index in range(0, len(intersections) - 1, 2):
+                    left = math.ceil(intersections[index] - 0.5)
+                    right = math.floor(intersections[index + 1] - 0.5)
+                    if right < 0 or left >= width:
                         continue
-                    if (y1 <= scan_y < y2) or (y2 <= scan_y < y1):
-                        t = (scan_y - y1) / (y2 - y1)
-                        intersections.append(x1 + t * (x2 - x1))
-            intersections.sort()
-            for index in range(0, len(intersections) - 1, 2):
-                left = math.ceil(intersections[index] - 0.5)
-                right = math.floor(intersections[index + 1] - 0.5)
-                if right < 0 or left >= width:
-                    continue
-                left = max(left, 0)
-                right = min(right, width - 1)
-                row_offset = y * width
-                for x in range(left, right + 1):
+                    left = max(left, 0)
+                    right = min(right, width - 1)
+                    for x in range(left, right + 1):
+                        current = row_offset + x
+                        if alpha > mask[current]:
+                            mask[current] = alpha
+                continue
+
+            for x in range(width):
+                point = (x + 0.5, scan_y)
+                winding = 0
+                for subpath in subpaths:
+                    for index in range(len(subpath) - 1):
+                        winding += winding_delta(point, subpath[index], subpath[index + 1])
+                if winding != 0:
                     current = row_offset + x
                     if alpha > mask[current]:
                         mask[current] = alpha
@@ -271,7 +327,7 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
         for index in range(len(base)):
             base[index] = (base[index] * overlay[index]) // 255
 
-    def alpha_composite_inplace(base, overlay):
+    def alpha_composite_mask_inplace(base, overlay):
         for index in range(len(base)):
             src = overlay[index]
             if src == 0:
@@ -279,21 +335,78 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
             dst = base[index]
             base[index] = src + ((255 - src) * dst) // 255
 
-    def downsample(mask, width, height, supersample):
+    def apply_alpha_mask_inplace(layer, overlay_mask):
+        for index, value in enumerate(overlay_mask):
+            if value == 255:
+                continue
+            base = index * 4
+            layer[base] = (layer[base] * value) // 255
+            layer[base + 1] = (layer[base + 1] * value) // 255
+            layer[base + 2] = (layer[base + 2] * value) // 255
+            layer[base + 3] = (layer[base + 3] * value) // 255
+
+    def alpha_composite_rgba_inplace(base, overlay):
+        for index in range(0, len(base), 4):
+            src_a = overlay[index + 3]
+            if src_a == 0:
+                continue
+            dst_a = base[index + 3]
+            inv_src = 255 - src_a
+            base[index] = overlay[index] + (base[index] * inv_src) // 255
+            base[index + 1] = overlay[index + 1] + (base[index + 1] * inv_src) // 255
+            base[index + 2] = overlay[index + 2] + (base[index + 2] * inv_src) // 255
+            base[index + 3] = src_a + (dst_a * inv_src) // 255
+
+    def paint_mask_solid(layer, mask, color, opacity):
+        if color is None or opacity <= 0.0:
+            return
+        color_alpha = round(parse_opacity(opacity) * 255)
+        red, green, blue = color
+        for index, coverage in enumerate(mask):
+            if coverage == 0:
+                continue
+            alpha = (coverage * color_alpha) // 255
+            if alpha == 0:
+                continue
+            base = index * 4
+            src = bytearray(4)
+            src[0] = (red * alpha) // 255
+            src[1] = (green * alpha) // 255
+            src[2] = (blue * alpha) // 255
+            src[3] = alpha
+            dst_a = layer[base + 3]
+            inv_src = 255 - alpha
+            layer[base] = src[0] + (layer[base] * inv_src) // 255
+            layer[base + 1] = src[1] + (layer[base + 1] * inv_src) // 255
+            layer[base + 2] = src[2] + (layer[base + 2] * inv_src) // 255
+            layer[base + 3] = alpha + (dst_a * inv_src) // 255
+
+    def downsample(image, width, height, supersample):
         if supersample == 1:
-            return mask, width, height
+            return image, width, height
         final_width = width // supersample
         final_height = height // supersample
-        result = bytearray(final_width * final_height)
+        result = bytearray(final_width * final_height * 4)
         samples = supersample * supersample
         for y in range(final_height):
             for x in range(final_width):
-                total = 0
+                total_r = 0
+                total_g = 0
+                total_b = 0
+                total_a = 0
                 for dy in range(supersample):
                     row_offset = (y * supersample + dy) * width
                     for dx in range(supersample):
-                        total += mask[row_offset + x * supersample + dx]
-                result[y * final_width + x] = total // samples
+                        source = (row_offset + x * supersample + dx) * 4
+                        total_r += image[source]
+                        total_g += image[source + 1]
+                        total_b += image[source + 2]
+                        total_a += image[source + 3]
+                target = (y * final_width + x) * 4
+                result[target] = total_r // samples
+                result[target + 1] = total_g // samples
+                result[target + 2] = total_b // samples
+                result[target + 3] = total_a // samples
         return result, final_width, final_height
 
     def scale_subpaths(subpaths, min_x, min_y, scale_x, scale_y):
@@ -310,25 +423,32 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
                 result[element_id] = element
         return result
 
-    def render_shape_mask(element, width, height, min_x, min_y, scale_x, scale_y):
+    def render_shape_layer(element, width, height, min_x, min_y, scale_x, scale_y):
         subpaths = scale_subpaths(element_paths(element), min_x, min_y, scale_x, scale_y)
-        shape_mask = bytearray(width * height)
+        layer = bytearray(width * height * 4)
+        fill_rule = parse_fill_rule(element.attrib.get("fill-rule"))
 
-        fill_alpha = parse_opacity(element.attrib.get("fill-opacity")) if parse_color(element.attrib.get("fill")) else 0.0
+        fill_color = parse_color(element.attrib.get("fill"))
+        fill_alpha = parse_opacity(element.attrib.get("fill-opacity")) if fill_color is not None else 0.0
         if fill_alpha > 0.0:
-            fill_polygon_mask(shape_mask, width, height, subpaths, round(fill_alpha * 255))
+            fill_mask = bytearray(width * height)
+            fill_polygon_mask(fill_mask, width, height, subpaths, 255, fill_rule=fill_rule)
+            paint_mask_solid(layer, fill_mask, fill_color, fill_alpha)
 
         stroke_width = float(element.attrib.get("stroke-width", "0")) * ((scale_x + scale_y) / 2.0)
-        stroke_alpha = parse_opacity(element.attrib.get("stroke-opacity")) if parse_color(element.attrib.get("stroke")) else 0.0
+        stroke_color = parse_color(element.attrib.get("stroke"))
+        stroke_alpha = parse_opacity(element.attrib.get("stroke-opacity")) if stroke_color is not None else 0.0
         if stroke_alpha > 0.0 and stroke_width > 0.0:
-            stroke_path_mask(shape_mask, width, height, subpaths, stroke_width, round(stroke_alpha * 255))
+            stroke_mask = bytearray(width * height)
+            stroke_path_mask(stroke_mask, width, height, subpaths, stroke_width, 255)
+            paint_mask_solid(layer, stroke_mask, stroke_color, stroke_alpha)
 
-        return shape_mask
+        return layer
 
-    def render_filled_geometry_mask(element, width, height, min_x, min_y, scale_x, scale_y, alpha=255):
+    def render_filled_geometry_mask(element, width, height, min_x, min_y, scale_x, scale_y, alpha=255, fill_rule=None):
         subpaths = scale_subpaths(element_paths(element), min_x, min_y, scale_x, scale_y)
         mask = bytearray(width * height)
-        fill_polygon_mask(mask, width, height, subpaths, alpha)
+        fill_polygon_mask(mask, width, height, subpaths, alpha, fill_rule=parse_fill_rule(fill_rule or element.attrib.get("fill-rule")))
         return mask
 
     def render_mask_element(mask_element, width, height, min_x, min_y, scale_x, scale_y):
@@ -361,8 +481,17 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
                 for child in clip_element:
                     child_tag = child.tag.rsplit("}", 1)[-1]
                     if child_tag in {"path", "rect"}:
-                        child_mask = render_filled_geometry_mask(child, width, height, min_x, min_y, scale_x, scale_y)
-                        alpha_composite_inplace(local_clip, child_mask)
+                        child_mask = render_filled_geometry_mask(
+                            child,
+                            width,
+                            height,
+                            min_x,
+                            min_y,
+                            scale_x,
+                            scale_y,
+                            fill_rule=child.attrib.get("clip-rule"),
+                        )
+                        alpha_composite_mask_inplace(local_clip, child_mask)
                 combine_mask_inplace(clip_mask, local_clip)
                 if active_clip is None:
                     active_clip = clip_mask
@@ -405,21 +534,28 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
                 continue
             if tag not in {"path", "rect"}:
                 continue
-            child_mask = render_shape_mask(child, width, height, min_x, min_y, scale_x, scale_y)
+            child_layer = render_shape_layer(child, width, height, min_x, min_y, scale_x, scale_y)
             if active_clip is not None:
-                combine_mask_inplace(child_mask, active_clip)
+                apply_alpha_mask_inplace(child_layer, active_clip)
             if active_mask is not None:
-                combine_mask_inplace(child_mask, active_mask)
-            alpha_composite_inplace(canvas, child_mask)
+                apply_alpha_mask_inplace(child_layer, active_mask)
+            alpha_composite_rgba_inplace(canvas, child_layer)
 
-    def encode_png_rgba(alpha_mask, width, height):
+    def encode_png_rgba(image, width, height):
         raw = bytearray()
         for y in range(height):
             raw.append(0)
-            row_offset = y * width
+            row_offset = y * width * 4
             for x in range(width):
-                alpha = alpha_mask[row_offset + x]
-                raw.extend((0, 0, 0, alpha))
+                source = row_offset + x * 4
+                alpha = image[source + 3]
+                if alpha == 0:
+                    raw.extend((0, 0, 0, 0))
+                    continue
+                red = min(255, (image[source] * 255 + alpha // 2) // alpha)
+                green = min(255, (image[source + 1] * 255 + alpha // 2) // alpha)
+                blue = min(255, (image[source + 2] * 255 + alpha // 2) // alpha)
+                raw.extend((red, green, blue, alpha))
 
         def chunk(chunk_type, data):
             return (
@@ -450,7 +586,7 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
 
     clip_defs = defs_by_id(root, "clipPath")
     mask_defs = defs_by_id(root, "mask")
-    canvas = bytearray(work_width * work_height)
+    canvas = bytearray(work_width * work_height * 4)
 
     render_group(
         root,
@@ -465,8 +601,8 @@ def SVG2PNG(svg_text, output_size=512, as_tk_photoimage=False, master=None):
         scale_y,
     )
 
-    alpha_mask, final_width, final_height = downsample(canvas, work_width, work_height, supersample)
-    png_bytes = encode_png_rgba(alpha_mask, final_width, final_height)
+    image, final_width, final_height = downsample(canvas, work_width, work_height, supersample)
+    png_bytes = encode_png_rgba(image, final_width, final_height)
 
     if as_tk_photoimage:
         return tk.PhotoImage(master=master, data=base64.b64encode(png_bytes).decode("ascii"), format="png")
