@@ -323,7 +323,8 @@ if __name__ == "__main__":
     LOGO_PNG = SVG2PNG(LOGO_SVG, 256, True, root)
     root.iconphoto(True, LOGO_PNG)
 
-    tkinter.Label(root, text=divide_text(t("welcome"), 60)).pack(pady=10)
+    welcome_label = tkinter.Label(root)
+    welcome_label.pack(pady=10)
 
     emld_path_entry = tkinter.Entry(root, width=40)
     emld_path_entry.pack(pady=5)
@@ -331,13 +332,14 @@ if __name__ == "__main__":
 
     buttons_frame = tkinter.Frame(root)
     buttons_frame.pack()
-    choose_file_button = tkinter.Button(buttons_frame, text=t("choose emld file"), command=lambda: choose_file(entry=emld_path_entry, filetypes=[(t("emld files"), "*.emld")]))
+    choose_file_button = tkinter.Button(buttons_frame)
     choose_file_button.pack(side="left", pady=5)
-    tkinter.Label(buttons_frame, text=t("or")).pack(side="left")
-    choose_dir_button = tkinter.Button(buttons_frame, text=t("choose spec dir"), command=lambda: choose_directory(entry=emld_path_entry))
+    or_label = tkinter.Label(buttons_frame)
+    or_label.pack(side="left")
+    choose_dir_button = tkinter.Button(buttons_frame, command=lambda: choose_directory(entry=emld_path_entry))
     choose_dir_button.pack(side="left", pady=5)
 
-    install_button = tkinter.Button(root, text="Install", command=start_installation)
+    install_button = tkinter.Button(root, command=start_installation)
     install_button.pack(pady=60)
 
     bottom_frame = tkinter.Frame()
@@ -357,6 +359,7 @@ if __name__ == "__main__":
     def change_lang(new_lang):
         global LANG
         LANG = new_lang
+        update_texts()
 
     lang_from_dropdown_list = tkinter.StringVar(value=list(LANGS.keys())[0])
     lang_dropdown_list = tkinter.OptionMenu(bottom_frame, lang_from_dropdown_list, *LANGS.keys(), command=lambda selected_val: change_lang(LANGS[selected_val]))
@@ -370,5 +373,20 @@ if __name__ == "__main__":
     question_mark_img.pack(side="right")
 
     question_mark_img.bind("<Button-1>", lambda event: webbrowser.open(f"https://slavchik.net/s/eml?lang={LANG}"))
+
+
+    def update_texts():
+        global LANG
+
+        welcome_label.config(text=divide_text(t("welcome"), 64))
+        choose_file_button.config(text=t("choose emld file"), command=lambda: choose_file(entry=emld_path_entry, filetypes=[(t("emld files"), "*.emld")]))
+        or_label.config(text=t("or"))
+        choose_dir_button.config(text=t("choose spec dir"))
+        install_button.config(text="Install")
+
+
+
+
+    update_texts()
 
     root.mainloop()
