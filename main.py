@@ -4,6 +4,7 @@
 
 import subprocess
 import json
+import webbrowser
 from pathlib import Path
 import os
 import shutil
@@ -313,7 +314,7 @@ logger.info("logging initialized. log file: %s", LOG_FILE_PATH)
 if __name__ == "__main__":
     logger.info("application startup")
 
-    DEFAULT_EMLD_PATH = "./test.emld" # ! The parameter could be changed the program
+    DEFAULT_EMLD_PATH = "./test.emld" # ! The parameter could be changed
 
     root = tkinter.Tk()
     root.title("EasyModLoader")
@@ -367,5 +368,7 @@ if __name__ == "__main__":
     QUESTION_MARK_PNG = SVG2PNG(QUESTION_MARK_SVG, 30, True, root)
     question_mark_img = tkinter.Label(bottom_frame, image=QUESTION_MARK_PNG)
     question_mark_img.pack(side="right")
+
+    question_mark_img.bind("<Button-1>", lambda event: webbrowser.open(f"https://slavchik.net/s/eml?lang={LANG}"))
 
     root.mainloop()
